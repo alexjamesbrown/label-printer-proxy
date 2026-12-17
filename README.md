@@ -189,6 +189,15 @@ stricter rules than on a bare page. Each came from something that went wrong:
   interior, text is five or more rows deep, and the grey band is not dark at
   all. A candidate is a run of wide dark pixel rows no taller than
   `CUTLINE_MAX_THICK_FRAC` of the page.
+- **A cut line must be ink most of the way across, not just reach across.**
+  Width was measured from the first dark pixel in a row to the last. A Royal
+  Mail Tracked 48 return lies on its side on the sheet, so its text runs up
+  the page at both ends of the label, and two dozen thin runs of rows touched
+  a glyph at each edge with 4-33% ink between them. One sat at 39% of the
+  height with the 2D barcode above it and the 1D barcode below, whose bars lie
+  along the rows and so do not count as striped: it passed every other test
+  and half the label was cut away. A row now also needs
+  `CUTLINE_MIN_INK_FRAC` (0.5) of the interior inked.
 - **Sides are scored on striped ink, not solid ink.** The grey banner is as
   solid as a barcode on an averaged grid, and made the instructions side look
   like the label (ratio 1.2, split refused). Counting ink edges inside each
@@ -326,11 +335,12 @@ pip install pymupdf
 python3 test_crop.py /tmp/testout
 ```
 
-Generates ten representative inputs (bordered label on A4, label with browser
+Generates eleven representative inputs (bordered label on A4, label with browser
 header and footer, full-page text document, two-page PDF with a blank page 2,
 landscape label, PNG screenshot, instructions-then-label, instruction page then
-a bordered sheet, label beside a column of instructions, and that same sheet
-turned onto portrait A4 as an iPhone sends it), runs the real detection and
+a bordered sheet, label beside a column of instructions, that same sheet
+turned onto portrait A4 as an iPhone sends it, and a bordered label lying on
+its side), runs the real detection and
 placement code, and writes PNG previews with the detected crop boxed in red
 beside the output label pages.
 
@@ -346,6 +356,7 @@ beside the output label pages.
 | text page, then bordered sheet with cut line | border-block, 1 skipped | **90** |
 | borderless label beside a column of instructions | column | 0 |
 | the same sheet turned onto portrait A4, as an iPhone sends it | column | **270** |
+| bordered label lying on its side, text at both ends of a row | border | **270** |
 
 Run this before deploying any detection change. It is far cheaper than feeding
 the roll. CI runs it on 3.11, 3.12 and 3.13 and uploads the previews as

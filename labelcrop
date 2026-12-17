@@ -173,6 +173,13 @@ DEFAULTS = {
     # spanned the grid like a rule did. At pixel level the rule is one row
     # that reaches across; text is five or more and the grey band is not dark.
     "CUTLINE_MAX_THICK_FRAC": "0.003",
+    # ...and at least this share of that row must be ink. A rule is ink most of
+    # the way across; a row that merely *reaches* across is not. On a Royal
+    # Mail Tracked 48 return, which lies on its side on the sheet, text runs up
+    # the page at both ends of the label, and two dozen thin runs of rows
+    # touched a glyph at each edge with 4-33% ink between them. One was taken
+    # for a cut line and half the label, with the 1D barcode, was cut away.
+    "CUTLINE_MIN_INK_FRAC": "0.5",
     # Inside a drawn border the side cut away must hold at least this share
     # of the ink inside the border. A page of instructions is most of the ink
     # on a sheet (66% on the DPD return). A label's own header and address
@@ -772,7 +779,8 @@ def find_label_in_border(border, grid, solid, pix, gw, gh, r, cfg, fitz):
     bare-page split in three ways, each learnt from real or synthetic input:
 
       - cuts are found at *pixel* level (CUTLINE_MAX_THICK_FRAC): a thin run
-        of dark rows reaching across the interior. On the grid, two rows of
+        of dark rows reaching across the interior and inked most of the way
+        (CUTLINE_MIN_INK_FRAC), so two glyphs at opposite edges are no rule. On the grid, two rows of
         two-column text spanned the DPD sheet like a rule and were taken for
         one, while the real cut (grey band, dashes, the label's top rule)
         filled four or five cells depending on the page size and was missed;
@@ -835,10 +843,11 @@ def find_label_in_border(border, grid, solid, pix, gw, gh, r, cfg, fitz):
     t_bin = bytes(1 if i < dark else 0 for i in range(256))
     thick_max = num(cfg, "CUTLINE_MAX_THICK_FRAC") * max(pix.width, pix.height)
     span_min = num(cfg, "CUTLINE_SPAN_FRAC") * (px1 - px0)
+    ink_min = num(cfg, "CUTLINE_MIN_INK_FRAC") * (px1 - px0)
 
     def wide(py):
         row = pix.samples[py * pix.stride + px0:py * pix.stride + px1].translate(t_bin)
-        if 1 not in row:
+        if row.count(1) < ink_min or 1 not in row:
             return False
         return len(row) - row[::-1].index(1) - row.index(1) >= span_min
 
