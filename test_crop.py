@@ -379,6 +379,48 @@ def case_label_beside_instructions_rotated(path):
     os.remove(tmp)
 
 
+def case_sideways_label(path):
+    """A bordered label lying on its side: the Royal Mail Tracked 48 return.
+
+    Turned a quarter turn, the label's section rules run down the page and its
+    text runs up it, so a pixel row can cross the tail of one glyph at the left
+    edge and the head of another at the right (drawn here as two ticks, to pin
+    the row down). Such a row *reaches* across the border without being a
+    rule. The 1D barcode's bars lie along the rows, so the half holding it does
+    not score as striped either. Between them the label was taken for a sheet
+    with a cut line and only the half with the 2D barcode printed.
+    """
+    doc = fitz.open()
+    p = doc.new_page(width=A4[0], height=A4[1])
+    x0, y0, x1, y1 = box = fitz.Rect(95, 72, 500, 332)
+    p.draw_rect(box, color=(0, 0, 0), width=1.2)
+    for x in (150, 170, 285, 395, 415):
+        p.draw_line((x, y0), (x, y1), color=(0, 0, 0), width=0.8)
+    _text(p, (100, y0 + 130, 146, y1 - 6),
+          "Weight: 0-2kg\nReturn ID:1234567890\nOrder#:11-22334-55667",
+          fontsize=7, rotate=90)
+    _text(p, (153, y0 + 130, 168, y1 - 6), "Internal Use - Scan the code",
+          fontsize=8, fontname="hebo", rotate=90)
+    _text(p, (176, y0 + 130, 280, y1 - 6),
+          "J EXAMPLE\n1 SAMPLE STREET\nEXAMPLETON\nEX1 2AB", fontsize=11, rotate=90)
+    # Upper part: a code striped along the rows, where the real label has its
+    # 2D barcode.
+    _barcode(p, fitz.Rect(300, y0 + 12, 385, y0 + 84))
+    # The two glyph ends that share a row, one at each edge.
+    for x in (x0 + 14, x1 - 17):
+        p.draw_rect(fitz.Rect(x, y0 + 104, x + 3, y0 + 105), color=None, fill=(0, 0, 0))
+    # 1D barcode in the lower part, turned: its bars lie along the rows.
+    y, n = y0 + 125, 0
+    for w in [1.0, 2.0, 1.0, 3.0, 1.5, 1.0, 2.5, 1.0, 1.5, 2.0, 1.0, 3.0] * 6:
+        if n % 2 == 0:
+            p.draw_rect(fitz.Rect(295, y, 388, y + w), color=None, fill=(0, 0, 0))
+        y, n = y + w, n + 1
+    _text(p, (420, y0 + 125, 496, y1 - 6), "Track", fontsize=40,
+          fontname="hebo", rotate=90)
+    doc.save(path)
+    doc.close()
+
+
 CASES = [
     ("01-bordered-label-a4", "pdf", case_bordered_a4,
      "bordered carrier label on A4"),
@@ -400,6 +442,8 @@ CASES = [
      "borderless label beside a column of instructions"),
     ("10-beside-instructions-turned", "pdf", case_label_beside_instructions_rotated,
      "the same sheet turned onto portrait A4, as an iPhone sends it"),
+    ("11-sideways-label", "pdf", case_sideways_label,
+     "bordered label lying on its side, text at both ends of a row"),
 ]
 
 

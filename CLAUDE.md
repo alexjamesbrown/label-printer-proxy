@@ -30,7 +30,7 @@ what Debian 12 ships and is the real target.
 `test_crop.py` has no per-case assertions. It prints a table (result reason,
 rotation, scale) and exits non-zero only if `build()` or the preview renderer
 throws. The README's "Testing without a printer" table lists the expected
-reason and rotation for each of the ten cases; compare the printed table
+reason and rotation for each of the eleven cases; compare the printed table
 against it by eye, and open the PNGs (input with detected box in red on the
 left, output label pages on the right). There is no way to run a single case
 other than editing the `CASES` list. Run this before any detection change.
